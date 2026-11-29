@@ -1,9 +1,17 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 class CustomerCreate(BaseModel):
     name: str
     email: str
+
+    @field_validator("email")
+    @classmethod
+    def clean_email(cls, value: str) -> str:
+        value = value.strip().lower()
+        if not value.isascii():
+            raise ValueError("Email must use English letters only")
+        return value
 
 
 class ProductCreate(BaseModel):
