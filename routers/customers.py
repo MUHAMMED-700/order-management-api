@@ -2,16 +2,22 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
+from security import get_current_user_id, require_admin
+
 
 from database import get_session
-from models import Customer
+from models import Customer, User
 from schemas import CustomerCreate
 
-router = APIRouter(prefix="/customers-sa", tags=["customers"])
+router = APIRouter(
+    prefix="/customers-sa",
+    tags=["customers"],
+    dependencies=[Depends(get_current_user_id)],
+)
 
 
 @router.get("")
-def get_customers_sa(session: Session = Depends(get_session)):
+def get_customers_sa(session: Session = Depends(get_session), user_id: int = Depends(get_current_user_id)):
     customers = session.scalars(select(Customer).order_by(Customer.id)).all()
     return [{"id": c.id, "name": c.name, "email": c.email} for c in customers]
 
@@ -25,7 +31,7 @@ def get_customer_sa(customer_id: int, session: Session = Depends(get_session)):
 
 
 @router.post("")
-def post_customers_sa(customer: CustomerCreate, session: Session = Depends(get_session)):
+def post_customers_sa(customer: CustomerCreate, session: Session = Depends(get_session), user_id: int = Depends(get_current_user_id)):
     new_customer = Customer(name=customer.name, email=customer.email)
     session.add(new_customer)
     try:
@@ -37,7 +43,7 @@ def post_customers_sa(customer: CustomerCreate, session: Session = Depends(get_s
 
 
 @router.put("/{customer_id}")
-def update_customer_sa(customer_id: int, customer: CustomerCreate, session: Session = Depends(get_session)):
+def update_customer_sa(customer_id: int, customer: CustomerCreate, session: Session = Depends(get_session), user_id: int = Depends(get_current_user_id)):
     db_customer = session.get(Customer, customer_id)
     if db_customer is None:
         raise HTTPException(status_code=404, detail="Customer not found")
@@ -52,7 +58,7 @@ def update_customer_sa(customer_id: int, customer: CustomerCreate, session: Sess
 
 
 @router.delete("/{customer_id}")
-def delete_customer_sa(customer_id: int, session: Session = Depends(get_session)):
+def delete_customer_sa(customer_id: int, session: Session = Depends(get_session), admin: User = Depends(require_admin)):
     customer = session.get(Customer, customer_id)
     if customer is None:
         raise HTTPException(status_code=404, detail="Customer not found")

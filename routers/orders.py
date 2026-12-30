@@ -3,12 +3,13 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from models import Order, Customer, Product
+from security import get_current_user_id
 
 from database import get_session
-from models import Order
+from models import Order, Customer, Product
 from schemas import OrderCreate
 
-router = APIRouter(prefix="/orders-sa", tags=["orders"])
+router = APIRouter(prefix="/orders-sa", tags=["orders"], dependencies=[Depends(get_current_user_id)])
 
 @router.get("")
 def get_orders_sa(session: Session = Depends(get_session)):
