@@ -3,6 +3,8 @@ from sqlalchemy.orm import Session
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 import bcrypt
+from security import create_token
+
 
 
 from database import get_session
@@ -32,4 +34,5 @@ def login_user(user: UserCreate, session: Session = Depends(get_session)):
         raise HTTPException(status_code=401, detail="Invalid email or password")
     if not bcrypt.checkpw(user.password.encode(), db_user.hashed_password.encode()):
         raise HTTPException(status_code=401, detail="Invalid email or password")
-    return {"message": "Login successful"}
+    token = create_token(db_user.id)
+    return {"access_token": token, "token_type": "bearer"}
