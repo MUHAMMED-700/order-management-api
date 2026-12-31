@@ -17,7 +17,7 @@ router = APIRouter(
 
 
 @router.get("")
-def get_customers_sa(session: Session = Depends(get_session), user_id: int = Depends(get_current_user_id)):
+def get_customers_sa(session: Session = Depends(get_session)):
     customers = session.scalars(select(Customer).order_by(Customer.id)).all()
     return [{"id": c.id, "name": c.name, "email": c.email} for c in customers]
 
