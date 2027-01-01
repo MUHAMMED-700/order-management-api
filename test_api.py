@@ -48,5 +48,26 @@ def test_customers_with_token(client):
     response = client.get("/customers-sa", headers=headers)
     assert response.status_code == 200
 
+def test_normal_user_cannot_delete_product(client):
+    data = {"email": "jo@mail.com", "password": "MySecret123"}
+    client.post("/auth/register", json=data)
+    login = client.post("/auth/login", json=data)
+    token = login.json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+    response = client.delete("/products-sa/999", headers=headers)
+    assert response.status_code == 403
 
+def test_admin_can_delete_product(client, admin_headers):
+    product = client.post("/products-sa", json={"name": "Mouse", "price": 200}, headers=admin_headers)
+    product_id = product.json()["id"]
+    response = client.delete(f"/products-sa/{product_id}", headers=admin_headers)
+    assert response.status_code == 200
+
+def test_negative_price_is_rejected(client, admin_headers):
+    response = client.post("/products-sa", json={"name": "Mouse", "price": -5}, headers=admin_headers)
+    assert response.status_code == 422
+
+def test_order_for_missing_customer(client, admin_headers):
+    response = client.post("/orders-sa", json={"customer_id": 999, "product_id": 1, "quantity": 1}, headers=admin_headers)
+    assert response.status_code == 404
 
